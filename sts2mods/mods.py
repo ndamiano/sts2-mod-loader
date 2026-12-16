@@ -155,8 +155,15 @@ def workshop_state(acf_path, branch="public"):
         snaps = [v for v in (det.get("author_snapshots") or {}).values() if isinstance(v, dict)]
         branched = any(v.get("game_branch_min") or v.get("game_branch_max") for v in snaps)
         if branched:
-            fits = [v for v in snaps if _snapshot_fits(v, branch)]
-            want = max(fits, key=lambda v: int(v.get("timeupdated", 0) or 0)).get("manifest") if fits else have
+            # "manifest" is the version Steam itself picked for this game branch. Only guess from
+            # the snapshots when it's missing, and never call an older version an update.
+            want = det.get("manifest")
+            if not want:
+                def uploaded(v):
+                    return int(v.get("timeupdated", 0) or 0)
+                since = next((uploaded(v) for v in snaps if v.get("manifest") == have), installed)
+                fits = [v for v in snaps if _snapshot_fits(v, branch) and uploaded(v) > since]
+                want = max(fits, key=uploaded).get("manifest") if fits else have
         else:
             want = det.get("latest_manifest")
         if have and want:

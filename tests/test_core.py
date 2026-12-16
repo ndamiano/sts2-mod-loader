@@ -433,6 +433,23 @@ class TestWorkshopState(Sandbox):
                              "1": self.snap(20, "b", "public", "public-beta")}})
         self.assertFalse(got[2])
 
+    def test_older_version_for_this_branch_is_not(self):
+        # The installed version covers a range of branches; an older one names only this branch.
+        got = self.state({"timeupdated": 20, "manifest": "b"},
+                         {"latest_timeupdated": 20, "latest_manifest": "b", "author_snapshots": {
+                             "0": self.snap(10, "a", "public", "public"),
+                             "1": self.snap(20, "b", "public", "public-beta")}}, branch="public")
+        self.assertEqual(got[2:], (False, True))
+
+    def test_steams_own_pick_beats_the_snapshots(self):
+        snaps = {"0": self.snap(10, "a", "", "public"), "1": self.snap(20, "b", "public", "public")}
+        def waiting(pick):
+            return self.state({"timeupdated": 10, "manifest": "a"},
+                              {"manifest": pick, "latest_timeupdated": 20, "latest_manifest": "b",
+                               "author_snapshots": snaps}, branch="public")[2]
+        self.assertFalse(waiting("a"))
+        self.assertTrue(waiting("b"))
+
 
 class TestInputMethod(unittest.TestCase):
     def test_follows_the_session_language_unless_told(self):

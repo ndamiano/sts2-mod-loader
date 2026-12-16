@@ -1454,9 +1454,14 @@ class Window:
                 return
             ok = [w for w in wids if result.get(w, {}).get("ok")]
             bad = {w: result.get(w, {}).get("error", "failed") for w in wids if w not in ok}
-            if ok:
+            # Steam also answers "ok" when it had nothing newer to install.
+            waiting = {m.workshop_id for m in self.state.updatable()}
+            updated = [w for w in ok if w not in waiting]
+            if ok and not updated:
+                self.toast(f"Steam had nothing newer to install for {plural(len(ok), 'Workshop item')}.")
+            elif ok:
                 left = len(self.state.updatable())
-                self.toast(f"Updated {plural(len(ok), 'Workshop item')}." +
+                self.toast(f"Updated {plural(len(updated), 'Workshop item')}." +
                            (" Restart the game to use them." if self.running else "") +
                            (f" {plural(left, 'mod')} still to update." if left and not bad else ""))
             if bad:
